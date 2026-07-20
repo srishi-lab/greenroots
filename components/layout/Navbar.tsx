@@ -1,6 +1,17 @@
 export default function Navbar() {
   return (
-    <nav className="fixed top-6 left-1/2 z-50 w-[90%] max-w-7xl -translate-x-1/2 rounded-full border border-white/20 bg-white/10 backdrop-blur-xl shadow-lg">
+    <nav
+      className="
+    fixed top-6 left-1/2 -translate-x-1/2
+    z-50
+    w-[90%] max-w-7xl
+    rounded-full
+    bg-white/70
+    backdrop-blur-xl
+    border border-white/40
+    shadow-2xl
+  "
+    >
       <div className="flex items-center justify-between px-8 py-4">
         {/* Logo */}
         <h1 className="text-2xl font-bold text-green-700">🌱 GreenRoots</h1>
