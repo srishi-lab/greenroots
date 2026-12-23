@@ -23,34 +23,40 @@ export default function HowItWorks() {
   return (
     <section
       id="how-it-works"
-      className="py-32 bg-gradient-to-b from-white to-green-50"
+      className="scroll-mt-24 bg-gradient-to-b from-white to-green-50 px-5 py-16 sm:px-6 sm:py-20 lg:py-28"
     >
-      <div className="max-w-7xl mx-auto px-8">
-        <div className="text-center mb-20">
-          <p className="text-green-600 font-semibold uppercase tracking-widest">
+      <div className="mx-auto max-w-7xl">
+        {/* Section Heading */}
+        <div className="mb-10 text-center sm:mb-14">
+          <p className="font-semibold uppercase tracking-widest text-green-600">
             Simple Process
           </p>
 
-          <h2 className="text-5xl font-bold mt-4">How It Works</h2>
+          <h2 className="mt-3 text-3xl font-bold sm:text-4xl lg:text-5xl">
+            How It Works
+          </h2>
 
-          <p className="text-gray-600 mt-6 text-lg">
+          <p className="mt-4 text-base text-gray-600 sm:text-lg">
             Planting a tree has never been this easy.
           </p>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-10">
+        {/* Process Cards */}
+        <div className="grid gap-5 md:grid-cols-3 md:gap-8">
           {steps.map((step) => (
             <div
               key={step.number}
-              className="bg-white rounded-3xl shadow-lg p-10 hover:shadow-2xl transition duration-300 hover:-translate-y-2"
+              className="rounded-3xl border border-green-50 bg-white p-7 shadow-md transition duration-300 hover:-translate-y-2 hover:shadow-xl sm:p-9 lg:p-10"
             >
-              <div className="text-5xl mb-6">{step.icon}</div>
+              <div className="mb-5 text-5xl">{step.icon}</div>
 
-              <p className="text-green-600 font-bold">{step.number}</p>
+              <p className="font-bold text-green-600">{step.number}</p>
 
-              <h3 className="text-2xl font-bold mt-2">{step.title}</h3>
+              <h3 className="mt-2 text-xl font-bold sm:text-2xl">
+                {step.title}
+              </h3>
 
-              <p className="text-gray-600 mt-4">{step.desc}</p>
+              <p className="mt-3 leading-7 text-gray-600">{step.desc}</p>
             </div>
           ))}
         </div>

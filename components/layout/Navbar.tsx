@@ -1,46 +1,39 @@
-"use client";
-
 import Link from "next/link";
 import { Leaf, Menu, X } from "lucide-react";
-import { useState } from "react";
 
 const links = [
-  { name: "Home", href: "#home" },
-  { name: "Features", href: "#features" },
-  { name: "How It Works", href: "#how-it-works" },
-  { name: "AI Planner", href: "#ai-planner" },
-  { name: "Testimonials", href: "#testimonials" },
+  { name: "Home", href: "/" },
+  { name: "Features", href: "/#features" },
+  { name: "How It Works", href: "/#how-it-works" },
+  { name: "AI Planner", href: "/#ai-planner" },
+  { name: "Testimonials", href: "/#testimonials" },
 ];
 
 export default function Navbar() {
-  const [open, setOpen] = useState(false);
-
   return (
-    <header className="fixed top-0 z-50 w-full">
-      <nav className="mx-auto mt-4 flex max-w-7xl items-center justify-between rounded-full border border-white/30 bg-white/70 px-6 py-4 shadow-lg backdrop-blur-xl">
-        {/* Logo */}
+    <header className="fixed inset-x-0 top-0 z-50">
+      <nav className="mx-auto mt-3 flex max-w-7xl items-center justify-between rounded-full border border-white/40 bg-white/95 px-5 py-3 shadow-lg backdrop-blur-xl sm:mt-4 sm:px-6 sm:py-4">
         <Link
           href="/"
-          className="flex items-center gap-2 text-2xl font-bold text-green-700"
+          className="flex items-center gap-2 text-xl font-bold text-green-700 sm:text-2xl"
         >
-          <Leaf className="h-7 w-7" />
+          <Leaf className="h-6 w-6 sm:h-7 sm:w-7" />
           GreenRoots
         </Link>
 
-        {/* Desktop Menu */}
-        <div className="hidden items-center gap-8 md:flex">
+        {/* Desktop navigation */}
+        <div className="hidden items-center gap-7 md:flex">
           {links.map((link) => (
-            <a
+            <Link
               key={link.name}
               href={link.href}
               className="font-medium text-gray-700 transition hover:text-green-600"
             >
               {link.name}
-            </a>
+            </Link>
           ))}
         </div>
 
-        {/* Desktop Button */}
         <Link
           href="/plant"
           className="hidden rounded-full bg-green-600 px-6 py-3 font-semibold text-white transition hover:bg-green-700 md:block"
@@ -48,36 +41,38 @@ export default function Navbar() {
           Plant Now
         </Link>
 
-        {/* Mobile Button */}
-        <button onClick={() => setOpen(!open)} className="md:hidden">
-          {open ? <X size={28} /> : <Menu size={28} />}
-        </button>
-      </nav>
+        {/* Native mobile menu */}
+        <details className="relative md:hidden">
+          <summary
+            aria-label="Toggle navigation menu"
+            className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-full text-gray-800 hover:bg-green-50 [&::-webkit-details-marker]:hidden"
+          >
+            <Menu className="h-6 w-6 group-open:hidden" />
+            <X className="hidden h-6 w-6" />
+          </summary>
 
-      {/* Mobile Menu */}
-      {open && (
-        <div className="mx-4 mt-2 rounded-3xl border bg-white p-6 shadow-xl md:hidden">
-          <div className="flex flex-col gap-5">
-            {links.map((link) => (
-              <a
-                key={link.name}
-                href={link.href}
-                onClick={() => setOpen(false)}
-                className="text-lg font-medium"
+          <div className="absolute right-0 top-14 w-64 rounded-3xl border border-gray-100 bg-white p-6 shadow-xl">
+            <div className="flex flex-col gap-5">
+              {links.map((link) => (
+                <Link
+                  key={link.name}
+                  href={link.href}
+                  className="text-base font-semibold text-gray-700 transition hover:text-green-600"
+                >
+                  {link.name}
+                </Link>
+              ))}
+
+              <Link
+                href="/plant"
+                className="rounded-full bg-green-600 py-3 text-center font-semibold text-white hover:bg-green-700"
               >
-                {link.name}
-              </a>
-            ))}
-
-            <Link
-              href="/plant"
-              className="rounded-full bg-green-600 py-3 text-center font-semibold text-white"
-            >
-              Plant Now
-            </Link>
+                Plant Now
+              </Link>
+            </div>
           </div>
-        </div>
-      )}
+        </details>
+      </nav>
     </header>
   );
 }

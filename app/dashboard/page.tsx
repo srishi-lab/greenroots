@@ -1,7 +1,2 @@
-export default function DashboardPage() {
-  return (
-    <main className="min-h-screen flex items-center justify-center">
-      <h1 className="text-4xl font-bold">Dashboard</h1>
-    </main>
-  );
-}
+import Dashboard from "@/components/auth/Dashboard";
+export default function DashboardPage() { return <Dashboard />; }

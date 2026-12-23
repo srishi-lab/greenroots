@@ -1,36 +1,38 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# GreenRoots
 
-## Getting Started
+GreenRoots is a tree and garden planting booking MVP built with Next.js, React, TypeScript and Tailwind CSS. Customers can explore planting options, submit a booking request, upload a private garden photo, and view their booking/payment status. Admin users can review bookings and update fulfilment status. The AI garden planner provides provisional suggestions and requires on-site verification.
 
-First, run the development server:
+## Local development
 
 ```bash
+cp .env.example .env.local
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Configure Supabase and the server-only environment variables in `.env.local` before testing authentication, booking persistence or payment flows. Never commit `.env.local`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Build and checks
 
-## Learn More
+```bash
+npx tsc --noEmit
+npm run lint
+npm run build
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Database setup
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+See the SQL files in `supabase/`. Apply them in order only after reviewing the target database and checking which migrations have already been applied.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Deployment
 
-## Deploy on Vercel
+Read [DEPLOYMENT.md](./DEPLOYMENT.md) before deploying. In particular, a Vercel deployment cannot access Ollama running on your Mac; use the OpenAI provider or a separately hosted, secured AI service.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Existing implementation notes
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- [Phases 3–6](./PHASES-3-TO-6-IMPLEMENTATION.md)
+- [Phases 7–12](./PHASES-7-TO-12-IMPLEMENTATION.md)\n- [Phases 13–14](./PHASES-13-14-IMPLEMENTATION.md)
+
+GreenRoots is a software MVP, not a guarantee of tree availability or completed planting. Confirm local operations, site conditions and fulfilment before accepting real customer commitments.

@@ -21,27 +21,32 @@ export default function Features() {
   ];
 
   return (
-    <section id="features" className="py-24 px-8 bg-white">
-      <div className="max-w-7xl mx-auto">
-        <h2 className="text-5xl font-bold text-center mb-5">
+    <section
+      id="features"
+      className="scroll-mt-24 bg-white px-5 py-16 sm:px-6 sm:py-20 lg:px-8 lg:py-24"
+    >
+      <div className="mx-auto max-w-7xl">
+        <h2 className="text-center text-3xl font-bold leading-tight sm:text-4xl lg:text-5xl">
           Why Choose GreenRoots?
         </h2>
 
-        <p className="text-center text-gray-500 mb-16 text-lg">
+        <p className="mx-auto mb-10 mt-4 max-w-2xl text-center text-base leading-7 text-gray-500 sm:mb-14 sm:text-lg">
           Making tree plantation simple, transparent and impactful.
         </p>
 
-        <div className="grid md:grid-cols-3 gap-8">
-          {features.map((item, index) => (
+        <div className="grid gap-5 md:grid-cols-3 md:gap-8">
+          {features.map((item) => (
             <div
-              key={index}
-              className="rounded-3xl p-10 shadow-lg hover:shadow-2xl transition duration-500 hover:-translate-y-3"
+              key={item.title}
+              className="rounded-3xl border border-green-50 bg-white p-7 shadow-md transition duration-300 hover:-translate-y-2 hover:shadow-xl sm:p-9 lg:p-10"
             >
-              <div className="text-6xl mb-6">{item.icon}</div>
+              <div className="mb-5 text-5xl sm:text-6xl">{item.icon}</div>
 
-              <h3 className="text-2xl font-bold mb-4">{item.title}</h3>
+              <h3 className="mb-3 text-xl font-bold sm:text-2xl">
+                {item.title}
+              </h3>
 
-              <p className="text-gray-500 leading-8">{item.description}</p>
+              <p className="leading-7 text-gray-500">{item.description}</p>
             </div>
           ))}
         </div>
