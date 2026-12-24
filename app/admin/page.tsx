@@ -40,7 +40,7 @@ export default function AdminPage() {
 
   useEffect(() => {
     if (!getSession()) { router.replace("/login"); return; }
-    void load();
+    void Promise.resolve().then(load);
   }, [router]);
 
   async function changeStatus(id: string, status: string) {

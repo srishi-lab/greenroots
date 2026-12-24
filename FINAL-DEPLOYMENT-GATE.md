@@ -45,3 +45,8 @@ Do not interpret the earlier successful Razorpay webhook delivery as proof that 
 ## Known limitation
 
 This release archive is a prepared source snapshot, not a deployment to Vercel. No production credentials were available, and no remote database or payment settings were changed. Keep Razorpay in Test Mode until the test acceptance gate passes.
+
+
+## Payment hardening follow-up
+
+See `PAYMENT-PRODUCTION-HARDENING.md`. Apply `supabase/payment-production-hardening-migration.sql` after the previously listed payment migrations, then run the Test Mode matrix. This patch is not production approval; TypeScript/lint/build and live Supabase/Razorpay behavior remain unverified until tested in the project environment.

@@ -120,7 +120,10 @@ export async function createBooking(booking: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${session.access_token}`,
     },
-    body: JSON.stringify(booking),
+    body: JSON.stringify({
+      ...booking,
+      email: booking.email.trim(),
+    }),
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || "Unable to create booking.");

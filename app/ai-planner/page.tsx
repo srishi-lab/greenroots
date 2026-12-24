@@ -294,16 +294,10 @@ export default function AIPlannerPage() {
           : "A wide-spaced conceptual arrangement for larger open areas.";
 
   useEffect(() => {
-    if (!image) {
-      setPreview("");
-      return;
-    }
-
-    const imageUrl = URL.createObjectURL(image);
-    setPreview(imageUrl);
-
-    return () => URL.revokeObjectURL(imageUrl);
-  }, [image]);
+    return () => {
+      if (preview.startsWith("blob:")) URL.revokeObjectURL(preview);
+    };
+  }, [preview]);
 
   function handleImage(file?: File) {
     if (!file) return;
@@ -320,6 +314,7 @@ export default function AIPlannerPage() {
 
     setError("");
     setResult(null);
+    setPreview(URL.createObjectURL(file));
     setImage(file);
   }
   function downloadGardenPlan() {
@@ -559,14 +554,18 @@ export default function AIPlannerPage() {
         sunlight: aiResult.sunlight,
         safety: aiResult.safety,
         placements: Array.isArray(aiResult.placements)
-          ? aiResult.placements.filter((item: any) =>
-              item && allowedPlants.includes(normalizePlantLabel(item.plant) ?? "") &&
-              typeof item.zone === "string" && typeof item.position === "string"
-            ).map((item: any) => ({
-              plant: normalizePlantLabel(item.plant)!,
-              zone: item.zone.trim(),
-              position: item.position.trim(),
-            }))
+          ? aiResult.placements
+              .filter((item: unknown): item is { plant: unknown; zone: string; position: string } =>
+                typeof item === "object" && item !== null &&
+                "plant" in item && "zone" in item && "position" in item &&
+                typeof item.zone === "string" && typeof item.position === "string" &&
+                allowedPlants.includes(normalizePlantLabel(item.plant) ?? "")
+              )
+              .map((item: { plant: unknown; zone: string; position: string }) => ({
+                plant: normalizePlantLabel(item.plant)!,
+                zone: item.zone.trim(),
+                position: item.position.trim(),
+              }))
           : [],
       };
 

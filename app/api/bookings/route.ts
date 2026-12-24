@@ -171,6 +171,52 @@ export async function POST(request: Request) {
       );
     }
 
+    // Reject oversized user-controlled fields before storing or emailing them.
+    const boundedFields: Array<[string, number]> = [
+      ["customer_name", 120],
+      ["house", 180],
+      ["street", 180],
+      ["city", 100],
+      ["state", 100],
+      ["scheduled_time", 80],
+      ["notes", 1000],
+      ["email", 254],
+    ];
+    for (const [field, maxLength] of boundedFields) {
+      const value = body[field];
+      if (
+        value != null &&
+        (typeof value !== "string" || value.length > maxLength)
+      ) {
+        return NextResponse.json(
+          { error: `${field.replaceAll("_", " ")} is too long or invalid.` },
+          { status: 400 },
+        );
+      }
+    }
+    // Normalize and validate customer email.
+    const submittedEmail =
+      typeof body.email === "string" ? body.email.trim() : "";
+
+    if (
+      submittedEmail.length > 0 &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(submittedEmail)
+    ) {
+      return NextResponse.json(
+        { error: "Enter a valid email address." },
+        { status: 400 },
+      );
+    }
+
+    const email = submittedEmail || user.email || null;
+
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return NextResponse.json(
+        { error: "Your account email address is invalid." },
+        { status: 400 },
+      );
+    }
+
     // Prepare booking record
     const booking = {
       user_id: user.id,
@@ -188,12 +234,11 @@ export async function POST(request: Request) {
         body.city.trim(),
         typeof body.state === "string" ? body.state.trim() : "",
         pincode,
-      ].filter(Boolean).join(", "),
+      ]
+        .filter(Boolean)
+        .join(", "),
 
-      email:
-        typeof body.email === "string"
-          ? body.email.trim().slice(0, 254)
-          : user.email || null,
+      email,
 
       house:
         typeof body.house === "string" ? body.house.trim().slice(0, 180) : "",
@@ -252,7 +297,12 @@ export async function POST(request: Request) {
               .slice(0, 8)
               .toUpperCase()}`,
             html: `
-              <p>Hello ${booking.customer_name.replace(/[&<>"]/g, "")},</p>
+              <p>Hello ${booking.customer_name
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;")},</p>
               <p>We have received your request to plant ${quantity} ${tree.name} tree(s).</p>
               <p>Booking reference:
                 <strong>GR-${String(rows[0].id)

@@ -35,7 +35,11 @@ export async function POST(request: Request) {
       request.headers.get("x-razorpay-event-id") ||
       createHash("sha256").update(raw).digest("hex");
 
-    const supported = ["payment.captured", "payment.failed", "order.paid"];
+    // Use payment-level events only. Razorpay's order.paid payload contains an
+    // order entity (not payload.payment.entity); treating it as a payment can
+    // acknowledge a paid order without ever validating a captured payment.
+    // payment.captured is the authoritative event used to mark bookings paid.
+    const supported = ["payment.captured", "payment.failed"];
     if (!supported.includes(eventType)) {
       return NextResponse.json({ received: true, ignored: true });
     }
@@ -64,7 +68,7 @@ export async function POST(request: Request) {
         eventId,
         orderId: payment.order_id,
       });
-    } else if (eventType === "payment.captured" || eventType === "order.paid") {
+    } else if (eventType === "payment.captured") {
       const expectedAmount = Math.round(Number(booking.total_amount) * 100);
       if (
         payment.currency !== "INR" ||

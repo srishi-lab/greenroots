@@ -48,7 +48,7 @@ export default function Testimonials() {
             >
               <div className="mb-4 text-2xl tracking-wider">⭐⭐⭐⭐⭐</div>
 
-              <p className="leading-7 text-gray-600">"{review.review}"</p>
+              <p className="leading-7 text-gray-600">&ldquo;{review.review}&rdquo;</p>
 
               <div className="mt-6 border-t border-gray-100 pt-5">
                 <h4 className="text-lg font-bold">{review.name}</h4>

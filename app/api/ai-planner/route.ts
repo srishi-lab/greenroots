@@ -80,6 +80,12 @@ function reasonFallback(plant: string, preference: string): string {
   return `${plantContext[plant] ?? `${plant} is in the supported ${preference.toLowerCase()} category.`} The photograph alone cannot confirm soil, drainage or daily sunlight; verify these on site before planting.`;
 }
 
+type JsonObject = Record<string, unknown>;
+
+function isJsonObject(value: unknown): value is JsonObject {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 type ClimateContext = {
   status: "available" | "unavailable";
   resolvedLocation?: string;
@@ -101,14 +107,16 @@ type ClimateContext = {
   note: string;
 };
 
-function parseJSON(text: string): any {
+function parseJSON(text: string): JsonObject {
   const cleaned = text
     .replace(/```(?:json)?/gi, "")
     .replace(/```/g, "")
     .trim();
 
   try {
-    return JSON.parse(cleaned);
+    const parsed: unknown = JSON.parse(cleaned);
+    if (!isJsonObject(parsed)) throw new Error("The AI response was not a JSON object.");
+    return parsed;
   } catch {
     const start = cleaned.indexOf("{");
     if (start < 0) throw new Error("The AI did not return a JSON object.");
@@ -131,7 +139,11 @@ function parseJSON(text: string): any {
       else if (char === "{") depth++;
       else if (char === "}") {
         depth--;
-        if (depth === 0) return JSON.parse(cleaned.slice(start, i + 1));
+        if (depth === 0) {
+          const parsed: unknown = JSON.parse(cleaned.slice(start, i + 1));
+          if (!isJsonObject(parsed)) throw new Error("The AI response was not a JSON object.");
+          return parsed;
+        }
       }
     }
     throw new Error("The AI response contained incomplete JSON.");
@@ -248,7 +260,7 @@ function removeSectionDuplicates(items: string[], previouslyUsed: Set<string>): 
   return kept;
 }
 
-async function fetchJSON(url: string, timeoutMs = 9000): Promise<any> {
+async function fetchJSON(url: string, timeoutMs = 9000): Promise<JsonObject> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -259,7 +271,9 @@ async function fetchJSON(url: string, timeoutMs = 9000): Promise<any> {
     });
     if (!response.ok)
       throw new Error(`External data request failed (${response.status}).`);
-    return await response.json();
+    const payload: unknown = await response.json();
+    if (!isJsonObject(payload)) throw new Error("External data response had an invalid structure.");
+    return payload;
   } finally {
     clearTimeout(timer);
   }
@@ -275,7 +289,7 @@ async function getClimateContext(location: string): Promise<ClimateContext> {
       (value, index, all) => Boolean(value) && all.indexOf(value) === index,
     );
 
-    let place: any = null;
+    let place: (JsonObject & { latitude: number; longitude: number }) | null = null;
     for (const candidate of candidates) {
       const geoUrl = new URL("https://geocoding-api.open-meteo.com/v1/search");
       geoUrl.searchParams.set("name", candidate);
@@ -284,12 +298,14 @@ async function getClimateContext(location: string): Promise<ClimateContext> {
       geoUrl.searchParams.set("format", "json");
 
       const geo = await fetchJSON(geoUrl.toString());
-      const results = Array.isArray(geo?.results) ? geo.results : [];
-      place = results.find(
-        (item: any) =>
-          typeof item?.latitude === "number" &&
-          typeof item?.longitude === "number",
+      const results: unknown[] = Array.isArray(geo.results) ? geo.results : [];
+      const match = results.find(
+        (item): item is JsonObject & { latitude: number; longitude: number } =>
+          isJsonObject(item) &&
+          typeof item.latitude === "number" &&
+          typeof item.longitude === "number",
       );
+      place = match ?? null;
       if (place) break;
     }
 
@@ -310,30 +326,34 @@ async function getClimateContext(location: string): Promise<ClimateContext> {
     weatherUrl.searchParams.set("timezone", "auto");
 
     const weather = await fetchJSON(weatherUrl.toString());
-    const current = weather?.current ?? {};
-    const daily = weather?.daily ?? {};
-    const next7Days = Array.isArray(daily.time)
-      ? daily.time.map((date: string, index: number) => ({
-          date,
-          maxTemperatureC: daily.temperature_2m_max?.[index] ?? null,
-          minTemperatureC: daily.temperature_2m_min?.[index] ?? null,
-          precipitationMm: daily.precipitation_sum?.[index] ?? null,
-        }))
-      : [];
+    const current = isJsonObject(weather.current) ? weather.current : {};
+    const daily = isJsonObject(weather.daily) ? weather.daily : {};
+    const dates = Array.isArray(daily.time) ? daily.time : [];
+    const maxTemperatures = Array.isArray(daily.temperature_2m_max) ? daily.temperature_2m_max : [];
+    const minTemperatures = Array.isArray(daily.temperature_2m_min) ? daily.temperature_2m_min : [];
+    const precipitation = Array.isArray(daily.precipitation_sum) ? daily.precipitation_sum : [];
+    const next7Days = dates
+      .filter((date): date is string => typeof date === "string")
+      .map((date, index) => ({
+        date,
+        maxTemperatureC: typeof maxTemperatures[index] === "number" ? maxTemperatures[index] as number : null,
+        minTemperatureC: typeof minTemperatures[index] === "number" ? minTemperatures[index] as number : null,
+        precipitationMm: typeof precipitation[index] === "number" ? precipitation[index] as number : null,
+      }));
 
     return {
       status: "available",
       resolvedLocation: [place.name, place.admin1, place.country]
-        .filter(Boolean)
+        .filter((part): part is string => typeof part === "string" && Boolean(part))
         .join(", "),
       latitude: place.latitude,
       longitude: place.longitude,
-      timezone: weather?.timezone,
+      timezone: typeof weather.timezone === "string" ? weather.timezone : undefined,
       current: {
-        temperatureC: current.temperature_2m ?? null,
-        apparentTemperatureC: current.apparent_temperature ?? null,
-        precipitationMm: current.precipitation ?? null,
-        relativeHumidityPercent: current.relative_humidity_2m ?? null,
+        temperatureC: typeof current.temperature_2m === "number" ? current.temperature_2m : null,
+        apparentTemperatureC: typeof current.apparent_temperature === "number" ? current.apparent_temperature : null,
+        precipitationMm: typeof current.precipitation === "number" ? current.precipitation : null,
+        relativeHumidityPercent: typeof current.relative_humidity_2m === "number" ? current.relative_humidity_2m : null,
       },
       next7Days,
       note: "Live conditions and a seven-day forecast only; these are not long-term climate normals.",
@@ -347,7 +367,7 @@ async function getClimateContext(location: string): Promise<ClimateContext> {
   }
 }
 
-function normalizePlan(ai: any, location: string, preference: string, climate: ClimateContext) {
+function normalizePlan(ai: JsonObject, location: string, preference: string, climate: ClimateContext) {
   if (!ai || typeof ai !== "object" || Array.isArray(ai)) {
     throw new Error("The garden-planning response had an invalid structure.");
   }
@@ -394,16 +414,6 @@ function normalizePlan(ai: any, location: string, preference: string, climate: C
     }
   });
 
-  const arrangementSafe = arrangementFromAI.filter(
-    (item) => !mentionsUnsupportedPlant(item, plants),
-  );
-  const careSafe = careFromAI.filter(
-    (item) => !mentionsUnsupportedPlant(item, plants),
-  );
-  const safetySafe = safety.filter(
-    (item) => !mentionsUnsupportedPlant(item, plants),
-  );
-
   const reasonKeys = new Set<string>();
   for (let index = 0; index < reasons.length; index++) {
     const key = textKey(reasons[index]);
@@ -415,19 +425,19 @@ function normalizePlan(ai: any, location: string, preference: string, climate: C
 
   const placements = Array.isArray(ai.placements)
     ? ai.placements
-        .filter(
-          (item: any) =>
-            item &&
-            plants.includes(item.plant) &&
-            typeof item.zone === "string" &&
-            typeof item.position === "string",
+        .filter((item): item is JsonObject =>
+          isJsonObject(item) &&
+          typeof item.plant === "string" &&
+          plants.includes(item.plant) &&
+          typeof item.zone === "string" &&
+          typeof item.position === "string",
         )
-        .map((item: any) => ({
-          plant: item.plant,
-          zone: item.zone.trim(),
-          position: item.position.trim(),
+        .map((item) => ({
+          plant: item.plant as string,
+          zone: (item.zone as string).trim(),
+          position: (item.position as string).trim(),
         }))
-        .filter((item: any) =>
+        .filter((item) =>
           item.zone &&
           item.position &&
           !/(\d+(?:[.,]\d+)?\s*(?:sq\.?\s*ft|square feet|m²|sqm|feet|ft|metres?|meters?))/i.test(`${item.zone} ${item.position}`)
@@ -439,8 +449,7 @@ function normalizePlan(ai: any, location: string, preference: string, climate: C
       "The AI did not provide useful observations about the photograph.",
     );
   }
-  const confidenceInput =
-    ai.confidence && typeof ai.confidence === "object" ? ai.confidence : {};
+  const confidenceInput = isJsonObject(ai.confidence) ? ai.confidence : {};
   const confidenceLevel = (value: unknown): "low" | "medium" | "high" =>
     value === "high" || value === "medium" ? value : "low";
   const confidence = {
@@ -455,8 +464,8 @@ function normalizePlan(ai: any, location: string, preference: string, climate: C
       ? ai.sunlight.trim()
       : "Sun exposure cannot be reliably measured from this photograph. Observe the area through the day before finalising plant positions.";
 
-  const arrangement = arrangementFromAI.length
-    ? arrangementFromAI
+  const arrangement = arrangementFromAI.filter((item) => !mentionsUnsupportedPlant(item, plants)).length
+    ? arrangementFromAI.filter((item) => !mentionsUnsupportedPlant(item, plants))
     : [
         plants.length
           ? `Plan separate provisional zones for ${plants.join(", ")} according to their different light, water and mature-size needs.`
@@ -464,8 +473,8 @@ function normalizePlan(ai: any, location: string, preference: string, climate: C
         "Mark existing trees, buildings, paths and overhead or underground utilities before deciding where planting could occur.",
         "Confirm mature size and actual spacing from reliable species guidance and on-site measurements; this photograph is not to scale.",
       ];
-  const care = careFromAI.length
-    ? careFromAI
+  const care = careFromAI.filter((item) => !mentionsUnsupportedPlant(item, plants)).length
+    ? careFromAI.filter((item) => !mentionsUnsupportedPlant(item, plants))
     : plants.length
       ? [
           "Check soil texture, drainage and water availability at each intended planting location before planting.",
@@ -476,14 +485,14 @@ function normalizePlan(ai: any, location: string, preference: string, climate: C
           "No plant-specific care schedule is provided because no plants met the recommendation checks.",
           "Before requesting another plan, record soil texture, drainage, water availability and typical sunlight at the proposed planting area.",
         ];
-  const finalSafety = safety.length
-    ? safety
+  const finalSafety = safety.filter((item) => !mentionsUnsupportedPlant(item, plants)).length
+    ? safety.filter((item) => !mentionsUnsupportedPlant(item, plants))
     : [
         "Check for overhead wires, underground utilities, foundations, drains and pathways before digging or selecting tree locations.",
         "Confirm mature plant size and root behaviour with a reliable local horticultural source before planting.",
       ];
   const finalPlacements = plants.map((plant) => {
-    const supplied = placements.find((item: any) => item.plant === plant);
+    const supplied = placements.find((item) => item.plant === plant);
     return supplied ?? {
       plant,
       zone: "Provisional zone — confirm on site",

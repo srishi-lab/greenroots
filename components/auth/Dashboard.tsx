@@ -23,20 +23,24 @@ export default function Dashboard() {
   const [selected, setSelected] = useState<BookingRow | null>(null);
 
   useEffect(() => {
-    const session = getSession();
-    if (!session) { router.replace("/login"); return; }
-    setEmail(session.user.email || "");
-    fetchBookings()
-      .then(async (data: BookingRow[]) => {
+    void Promise.resolve().then(async () => {
+      const session = getSession();
+      if (!session) { router.replace("/login"); return; }
+      setEmail(session.user.email || "");
+      try {
+        const data = await fetchBookings() as BookingRow[];
         setRows(data);
         const entries = await Promise.all(data.filter((r) => r.photo_path).map(async (r) => {
           try { return [r.id, await getGardenPhotoUrl(r.photo_path!)] as const; }
           catch { return [r.id, ""] as const; }
         }));
         setPhotos(Object.fromEntries(entries));
-      })
-      .catch((e) => setError(e.message))
-      .finally(() => setLoading(false));
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Could not load bookings.");
+      } finally {
+        setLoading(false);
+      }
+    });
   }, [router]);
 
   return (
