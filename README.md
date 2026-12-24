@@ -1,38 +1,76 @@
-# GreenRoots
+# 🌱 GreenRoots
 
-GreenRoots is a tree and garden planting booking MVP built with Next.js, React, TypeScript and Tailwind CSS. Customers can explore planting options, submit a booking request, upload a private garden photo, and view their booking/payment status. Admin users can review bookings and update fulfilment status. The AI garden planner provides provisional suggestions and requires on-site verification.
+### A modern tree plantation booking platform
 
-## Local development
+GreenRoots is a web application designed to simplify the process of planning and booking tree plantation activities through a modern digital experience.
+
+Users can explore tree options, submit plantation details, select schedules and manage their bookings.
+
+## 🚀 Live Demo
+
+[Visit GreenRoots]((https://greenroots-two.vercel.app))
+
+## ✨ Features
+
+- Responsive landing page
+- User authentication
+- Tree selection and plantation booking
+- Photo upload and address management
+- Booking dashboard
+- Razorpay payment integration (Test Mode)
+- AI-powered garden planning
+- Booking and payment status management
+
+## 🛠️ Tech Stack
+
+- Next.js
+- React
+- TypeScript
+- Tailwind CSS
+- Supabase
+- Razorpay
+- AI integration
+
+## 🏗️ Project Architecture
+
+The application uses Next.js for its frontend and API routes, Supabase for authentication and database functionality, and Razorpay for payment integration.
+
+## ⚙️ Getting Started
+
+Clone the repository:
 
 ```bash
-cp .env.example .env.local
-npm ci
+git clone https://github.com/srishi-lab/greenroots.git
+cd greenroots
+npm install
+```
+
+Create a `.env.local` file and configure the required environment variables using the project configuration.
+
+Start the development server:
+
+```bash
 npm run dev
 ```
 
 Open http://localhost:3000.
 
-Configure Supabase and the server-only environment variables in `.env.local` before testing authentication, booking persistence or payment flows. Never commit `.env.local`.
+## 🔐 Environment Variables
 
-## Build and checks
+Configure the required Supabase, Razorpay and AI provider settings locally.
 
-```bash
-npx tsc --noEmit
-npm run lint
-npm run build
-```
+Never commit `.env.local` or expose API secrets.
 
-## Database setup
+## 📌 Project Status
 
-See the SQL files in `supabase/`. Apply them in order only after reviewing the target database and checking which migrations have already been applied.
+Deployed MVP. Razorpay is currently configured for Test Mode. Live payment processing and real-world plantation operations are not claimed as operational.
 
-## Deployment
+## 👨‍💻 Developer
 
-Read [DEPLOYMENT.md](./DEPLOYMENT.md) before deploying. In particular, a Vercel deployment cannot access Ollama running on your Mac; use the OpenAI provider or a separately hosted, secured AI service.
+Developed by **Rishiraj Singh**.
 
-## Existing implementation notes
+GitHub: https://github.com/srishi-lab
 
-- [Phases 3–6](./PHASES-3-TO-6-IMPLEMENTATION.md)
-- [Phases 7–12](./PHASES-7-TO-12-IMPLEMENTATION.md)\n- [Phases 13–14](./PHASES-13-14-IMPLEMENTATION.md)
+---
 
-GreenRoots is a software MVP, not a guarantee of tree availability or completed planting. Confirm local operations, site conditions and fulfilment before accepting real customer commitments.
+*Building technology for a greener future.* 🌱
