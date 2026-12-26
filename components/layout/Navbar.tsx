@@ -34,12 +34,26 @@ export default function Navbar() {
           ))}
         </div>
 
-        <Link
-          href="/plant"
-          className="hidden rounded-full bg-green-600 px-6 py-3 font-semibold text-white transition hover:bg-green-700 md:block"
-        >
-          Plant Now
-        </Link>
+        <div className="hidden items-center gap-3 md:flex">
+          <Link
+            href="/login"
+            className="rounded-full border border-green-600 px-5 py-3 font-semibold text-green-700 transition hover:bg-green-50"
+          >
+            Login
+          </Link>
+          <Link
+            href="/signup"
+            className="rounded-full bg-green-600 px-5 py-3 font-semibold text-white transition hover:bg-green-700"
+          >
+            Sign Up
+          </Link>
+          <Link
+            href="/plant"
+            className="rounded-full bg-green-600 px-6 py-3 font-semibold text-white transition hover:bg-green-700"
+          >
+            Plant Now
+          </Link>
+        </div>
 
         {/* Native mobile menu */}
         <details className="relative md:hidden">
@@ -62,6 +76,21 @@ export default function Navbar() {
                   {link.name}
                 </Link>
               ))}
+
+              <div className="grid grid-cols-2 gap-3">
+                <Link
+                  href="/login"
+                  className="rounded-full border border-green-600 py-3 text-center font-semibold text-green-700 transition hover:bg-green-50"
+                >
+                  Login
+                </Link>
+                <Link
+                  href="/signup"
+                  className="rounded-full bg-green-600 py-3 text-center font-semibold text-white transition hover:bg-green-700"
+                >
+                  Sign Up
+                </Link>
+              </div>
 
               <Link
                 href="/plant"

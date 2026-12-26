@@ -30,24 +30,37 @@ export function signOut() {
   localStorage.removeItem("greenroots_session");
 }
 
-
 export async function getFreshSession(): Promise<Session | null> {
   const current = getSession();
   if (!current?.access_token) return null;
   // Refresh proactively when the JWT is close to expiry. Supabase access tokens are JWTs.
   try {
-    const payload = JSON.parse(atob(current.access_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
-    if (typeof payload.exp === "number" && payload.exp * 1000 > Date.now() + 60_000) return current;
+    const payload = JSON.parse(
+      atob(
+        current.access_token
+          .split(".")[1]
+          .replace(/-/g, "+")
+          .replace(/_/g, "/"),
+      ),
+    );
+    if (
+      typeof payload.exp === "number" &&
+      payload.exp * 1000 > Date.now() + 60_000
+    )
+      return current;
   } catch {
     // If the token cannot be decoded, let the API validate it rather than trusting client parsing.
     return current;
   }
   if (!current.refresh_token || !url || !key) return current;
-  const response = await fetch(`${url}/auth/v1/token?grant_type=refresh_token`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", apikey: key },
-    body: JSON.stringify({ refresh_token: current.refresh_token }),
-  });
+  const response = await fetch(
+    `${url}/auth/v1/token?grant_type=refresh_token`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: key },
+      body: JSON.stringify({ refresh_token: current.refresh_token }),
+    },
+  );
   const data = await response.json().catch(() => ({}));
   if (!response.ok || !data.access_token) {
     signOut();
@@ -113,7 +126,8 @@ export async function createBooking(booking: {
   photo_path: string | null;
 }) {
   const session = await getFreshSession();
-  if (!session?.access_token) throw new Error("Please log in before confirming your booking.");
+  if (!session?.access_token)
+    throw new Error("Please log in before confirming your booking.");
   const response = await fetch("/api/bookings", {
     method: "POST",
     headers: {
@@ -127,7 +141,8 @@ export async function createBooking(booking: {
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || "Unable to create booking.");
-  if (!data.booking?.id) throw new Error("Booking was not returned by the server.");
+  if (!data.booking?.id)
+    throw new Error("Booking was not returned by the server.");
   return data.booking;
 }
 
@@ -136,45 +151,69 @@ const STORAGE_BUCKET = "garden-photos";
 export async function uploadGardenPhoto(file: File) {
   if (!url || !key) throw new Error("Supabase is not configured.");
   const session = await getFreshSession();
-  if (!session?.access_token) throw new Error("Please sign in before uploading a garden photo.");
+  if (!session?.access_token)
+    throw new Error("Please sign in before uploading a garden photo.");
 
   const allowed = ["image/jpeg", "image/png", "image/webp"];
-  if (!allowed.includes(file.type)) throw new Error("Only JPG, PNG, and WebP images are supported.");
-  if (file.size > 8 * 1024 * 1024) throw new Error("Garden photos must be 8 MB or smaller.");
+  if (!allowed.includes(file.type))
+    throw new Error("Only JPG, PNG, and WebP images are supported.");
+  if (file.size > 8 * 1024 * 1024)
+    throw new Error("Garden photos must be 8 MB or smaller.");
 
-  const extension = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
-  const path = `${session.user.id}/${crypto.randomUUID()}.${extension}`;
-  const response = await fetch(`${url}/storage/v1/object/${STORAGE_BUCKET}/${path}`, {
-    method: "POST",
-    headers: {
-      apikey: key,
-      Authorization: `Bearer ${session.access_token}`,
-      "Content-Type": file.type,
-      "x-upsert": "false",
+  const extension =
+    file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
+  const randomBytes = new Uint8Array(16);
+  crypto.getRandomValues(randomBytes);
+
+  const uniqueId = Array.from(randomBytes)
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+
+  const path = `${session.user.id}/${uniqueId}.${extension}`;
+  const response = await fetch(
+    `${url}/storage/v1/object/${STORAGE_BUCKET}/${path}`,
+    {
+      method: "POST",
+      headers: {
+        apikey: key,
+        Authorization: `Bearer ${session.access_token}`,
+        "Content-Type": file.type,
+        "x-upsert": "false",
+      },
+      body: file,
     },
-    body: file,
-  });
+  );
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.message || data.error || "Garden photo upload failed.");
+  if (!response.ok)
+    throw new Error(
+      data.message || data.error || "Garden photo upload failed.",
+    );
   return path;
 }
 
 export async function getGardenPhotoUrl(path: string) {
   if (!url || !key) throw new Error("Supabase is not configured.");
   const session = await getFreshSession();
-  if (!session?.access_token) throw new Error("Please sign in to view this photo.");
-  const response = await fetch(`${url}/storage/v1/object/sign/${STORAGE_BUCKET}/${path}`, {
-    method: "POST",
-    headers: {
-      apikey: key,
-      Authorization: `Bearer ${session.access_token}`,
-      "Content-Type": "application/json",
+  if (!session?.access_token)
+    throw new Error("Please sign in to view this photo.");
+  const response = await fetch(
+    `${url}/storage/v1/object/sign/${STORAGE_BUCKET}/${path}`,
+    {
+      method: "POST",
+      headers: {
+        apikey: key,
+        Authorization: `Bearer ${session.access_token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ expiresIn: 3600 }),
     },
-    body: JSON.stringify({ expiresIn: 3600 }),
-  });
+  );
   const data = await response.json().catch(() => ({}));
-  if (!response.ok || !data.signedURL) throw new Error(data.message || "Could not load garden photo.");
-  return data.signedURL.startsWith("http") ? data.signedURL : `${url}/storage/v1${data.signedURL}`;
+  if (!response.ok || !data.signedURL)
+    throw new Error(data.message || "Could not load garden photo.");
+  return data.signedURL.startsWith("http")
+    ? data.signedURL
+    : `${url}/storage/v1${data.signedURL}`;
 }
 
 export async function deleteGardenPhoto(path: string) {
@@ -196,10 +235,13 @@ export async function fetchAllBookings() {
   if (!url || !key) throw new Error("Supabase is not configured.");
   const session = await getFreshSession();
   if (!session?.access_token) throw new Error("Please sign in.");
-  const response = await fetch(`${url}/rest/v1/bookings?select=*&order=created_at.desc`, {
-    headers: { apikey: key, Authorization: `Bearer ${session.access_token}` },
-    cache: "no-store",
-  });
+  const response = await fetch(
+    `${url}/rest/v1/bookings?select=*&order=created_at.desc`,
+    {
+      headers: { apikey: key, Authorization: `Bearer ${session.access_token}` },
+      cache: "no-store",
+    },
+  );
   const data = await response.json();
   if (!response.ok) throw new Error(data.message || "Could not load bookings.");
   return data;
@@ -211,7 +253,10 @@ export async function checkIsAdmin() {
   if (!session?.access_token) return false;
   const response = await fetch(
     `${url}/rest/v1/admin_users?select=user_id&user_id=eq.${encodeURIComponent(session.user.id)}`,
-    { headers: { apikey: key, Authorization: `Bearer ${session.access_token}` }, cache: "no-store" },
+    {
+      headers: { apikey: key, Authorization: `Bearer ${session.access_token}` },
+      cache: "no-store",
+    },
   );
   if (!response.ok) throw new Error("Could not verify administrator access.");
   const rows = await response.json();
@@ -221,13 +266,20 @@ export async function checkIsAdmin() {
 export async function updateBookingStatus(id: string, status: string) {
   const session = await getFreshSession();
   if (!session?.access_token) throw new Error("Please sign in.");
-  const response = await fetch(`/api/admin/bookings/${encodeURIComponent(id)}/status`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
-    body: JSON.stringify({ status }),
-  });
+  const response = await fetch(
+    `/api/admin/bookings/${encodeURIComponent(id)}/status`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${session.access_token}`,
+      },
+      body: JSON.stringify({ status }),
+    },
+  );
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || "Could not update booking status.");
+  if (!response.ok)
+    throw new Error(data.error || "Could not update booking status.");
   if (!data.booking) throw new Error("No booking was updated.");
   return data.booking;
 }
